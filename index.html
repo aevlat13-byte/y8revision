@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Micro:bit Revision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, friendly, one thing at a time; low cognitive load for Year 8
+   IDEA: a menu of topic tiles; each topic = short notes, then checks one question at a time
+   PICTURE: small micro:bit LED icons on each tile; LED tick/cross on each answer
+   COLOUR and TYPE: soft sage ground, gentle pastel tiles, teal accent; Lexend headings, Atkinson Hyperlegible body
+   LAYOUT: home grid of tiles -> one topic view at a time (notes -> checks -> next topic) */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8f6,#16201e);--ink:light-dark(#1f2b2a,#e6eeec);--soft:light-dark(#566664,#a6b8b4);--card:light-dark(#ffffff,#1f2c2a);--line:light-dark(#dbe5e1,#2f403d);--accent:light-dark(#2a7f77,#6fd0c4);--ok:light-dark(#2e7d4f,#7fd6a0);--okbg:light-dark(#e5f4ea,#1d3a2a);--bad:light-dark(#b35a3c,#f0a589);--badbg:light-dark(#fbeee8,#3d2a22);--pcb:#24302e;--led:#ff6b5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+.wrap{max-width:960px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px)}
+button{font:inherit;cursor:pointer;color:inherit}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:light-dark(#fff,#10201e);border:0;border-radius:12px;min-height:48px;padding:0 22px;font-weight:700}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:22px}
+.top h1{font-size:clamp(28px,4.4vw,40px);margin:0}
+.top p{margin:6px 0 0;color:var(--soft)}
+.score{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;text-align:center}
+.score b{font:600 26px Lexend,sans-serif;color:var(--accent)}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.tile{text-align:left;border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--t);display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;min-height:104px;transition:transform .15s}
+.tile:hover{transform:translateY(-2px)}
+.tile h3{margin:0 0 2px;font-size:19px}.tile span{font-size:15px;color:var(--soft)}
+.tile .st{display:block;margin-top:4px;font-weight:700;color:var(--ok)}
+.ico{width:56px;height:56px;background:var(--pcb);border-radius:12px;padding:8px}
+.next{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.next h3{font-size:18px}.next ul{margin:6px 0 0;padding-left:20px}.next a{color:var(--accent)}
+</style>
+<main id="home" class="wrap">
+  <div class="top">
+    <div><h1>Programming with micro:bit</h1><p>Year 8 revision. Pick a topic. Read the notes, then answer the checks.</p></div>
+    <div class="score"><b id="score">0/12</b><br><small>checks right</small></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="next" id="next" hidden></div>
+</main>
+
+<style>
+#topic{display:none}
+.back{margin-bottom:16px}
+.head{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.head h2{font-size:clamp(26px,3.6vw,34px);margin:0}
+.intro{color:var(--soft);margin:0 0 20px}
+.notes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.n{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.n h3{font-size:19px;margin-bottom:4px;color:var(--accent)}.n p{margin:0}
+.eg{font-size:16px;color:var(--soft);margin-top:8px!important}
+.n ul,.n ol{margin:6px 0 0;padding-left:20px;font-size:16px}
+.wide{grid-column:1/-1}
+pre{background:var(--pcb);color:#eef4f2;border-radius:12px;padding:14px 16px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;margin:8px 0 0}
+pre .k{color:#ffd27a;font-weight:700}pre .s{color:#ffb3a8}
+.shapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px;text-align:center;font-size:14px}
+.shapes svg{width:100%;max-width:70px;height:42px;display:block;margin:0 auto 4px;color:var(--accent)}
+.shapes b{display:block}
+@media(max-width:560px){.shapes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ready{margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ready p{margin:0;color:var(--soft)}
+</style>
+
+<style>
+.quiz{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.qn{font:600 15px Lexend,sans-serif;color:var(--accent);margin:0 0 6px}
+.stem{font-size:20px;font-weight:700;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;min-height:52px;display:flex;gap:12px;align-items:center}
+.opt .l{font:600 15px Lexend,sans-serif;width:30px;height:30px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.opt:hover:not(:disabled){border-color:var(--accent)}.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.fb{display:flex;gap:14px;align-items:flex-start;margin-top:14px;padding:14px;border-radius:12px;background:var(--bg)}
+.fb p{margin:0 0 4px}.fb .v{font-weight:700}
+.mini{flex:none;width:52px;height:52px;background:var(--pcb);border-radius:10px;padding:7px}
+.qnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.done{text-align:center;padding:10px 0}.done .mini{width:80px;height:80px;margin:0 auto 10px;display:block}
+</style>
+<main id="topic" class="wrap">
+  <button class="ghost back" data-go="">← All topics</button>
+  <div class="head"><svg class="ico" id="tIco" viewBox="0 0 40 40" aria-hidden="true"></svg><div><p class="qn" id="tNum" style="margin:0"></p><h2 id="tTitle"></h2></div></div>
+  <div id="tBody"></div>
+</main>
+
+<style>
+.deck{perspective:1200px;max-width:640px;margin:0 auto}
+.fc{width:100%;min-height:240px;position:relative;border:0;padding:0;background:none;transform-style:preserve-3d;transition:transform .45s}
+.fc.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:18px;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;backface-visibility:hidden}
+.front{background:var(--accent);color:light-dark(#fff,#10201e)}.front .t{font:600 clamp(24px,4vw,32px) Lexend,sans-serif;margin-bottom:8px}.front small{opacity:.85;font-size:15px}
+.bk{background:var(--card);border:2px solid var(--accent);transform:rotateY(180deg);font-size:19px}
+.fctrl{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.fctrl button{min-height:48px;border-radius:12px;padding:0 20px;font-weight:700;background:var(--card)}
+.fctrl .no{border:2px solid var(--bad)}.fctrl .yes{border:2px solid var(--ok)}
+.count{text-align:center;color:var(--soft);margin:0 0 12px}
+</style>
+
+<script>
+{
+const P={heart:["01010","11111","11111","01110","00100"],tick:["00000","00001","00010","10100","01000"],cross:["10001","01010","00100","01010","10001"],
+ bulb:["01110","10001","10001","01110","00100"],arrow:["00100","00010","11111","00010","00100"],bug:["10001","01110","11111","01110","10001"],
+ box:["11111","10001","10101","10001","11111"],chip:["01010","11111","10001","11111","01010"],cards:["11100","10100","11111","00101","00111"]};
+const leds=(p)=>`${p.map((r,y)=>[...r].map((c,x)=>`<rect x="${1+x*8}" y="${1+y*8}" width="6" height="6" rx="1.5" fill="${c==='1'?'#ff6b5a':'#3a4745'}"/>`).join('')).join('')}`;
+const mini=p=>`<svg class="mini" viewBox="0 0 40 40" aria-hidden="true">${leds(p)}</svg>`;
+const shape=(d,b,t)=>`<div><svg viewBox="0 0 90 56">${d}</svg><b>${b}</b>${t}</div>`;
+const S='fill="none" stroke="currentColor" stroke-width="3"';
+
+const T=[
+{id:"ct",title:"Computational thinking",ico:"bulb",tint:"light-dark(#e3f3ec,#1f3a32)",mins:2,
+ intro:"Thinking about a problem in a way that a computer could help us solve it. There are four cornerstones.",
+ notes:`<div class="n"><h3>Decomposition</h3><p>Breaking a problem into smaller, more manageable parts.</p><p class="eg">Sports day → book venue, make schedule, assign roles, prepare equipment.</p></div>
+ <div class="n"><h3>Abstraction</h3><p>Focusing on the important details and ignoring the irrelevant ones.</p><p class="eg">Racing game → keep speed, direction, track. Ignore tyre type, seat colour.</p></div>
+ <div class="n"><h3>Pattern recognition</h3><p>Finding similarities or patterns within problems.</p><p class="eg">Maths errors always happen when multiplying by 10.</p></div>
+ <div class="n"><h3>Algorithms</h3><p>Creating step-by-step instructions to solve a problem.</p><p class="eg">Baking a cake → preheat, mix, add wet ingredients, pour, bake, cool.</p></div>`,qs:[0,1]},
+{id:"microbit",title:"The micro:bit and input, process, output",ico:"heart",tint:"light-dark(#fde9e4,#3d2824)",mins:2,
+ intro:"The BBC micro:bit is a small, programmable computer.",
+ notes:`<div class="n"><h3>Features</h3><ul><li><b>25 LEDs</b>: display text, images, numbers</li><li><b>Buttons A and B</b></li><li><b>Accelerometer</b>: measures movement</li><li><b>Compass</b>: detects the Earth's magnetic field</li><li><b>Radio / Bluetooth</b>: communicate wirelessly</li><li><b>USB connector</b>: connect to a computer</li></ul></div>
+ <div class="n"><h3>Analysing code</h3><ul><li><b>Input</b>: data going in (a button, a shake)</li><li><b>Process</b>: what the program does with it</li><li><b>Output</b>: what the user sees or hears</li></ul></div>
+ <div class="n wide"><h3>Example: emotion badge</h3><ul><li><b>Input:</b> shake the micro:bit</li><li><b>Process:</b> show a face, wait 1 second, show text, show another face</li><li><b>Output:</b> a sad face, then “flip”, then a smiley face</li></ul></div>`,qs:[2,3]},
+{id:"algorithms",title:"Algorithms: flowcharts and pseudocode",ico:"arrow",tint:"light-dark(#e6effb,#22304a)",mins:3,
+ intro:"An algorithm is a step-by-step set of instructions to solve a problem. You can write one in two ways.",
+ notes:`<div class="n"><h3>Pseudocode</h3><p>Written in structured English. Easy to turn into a programming language.</p></div>
+ <div class="n"><h3>Flowchart</h3><p>Shapes joined by arrows to show the flow. Easy for anyone to follow.</p></div>
+ <div class="n wide"><h3>Flowchart symbols</h3><div class="shapes">${shape(`<ellipse cx="45" cy="28" rx="40" ry="20" ${S}/>`,"Oval","Start / End")+shape(`<rect x="6" y="10" width="78" height="36" ${S}/>`,"Rectangle","Process")+shape(`<path d="M45 4 86 28 45 52 4 28Z" ${S}/>`,"Diamond","Decision")+shape(`<path d="M20 10H86L70 46H4Z" ${S}/>`,"Parallelogram","Input / Output")+shape(`<path d="M8 28H76M64 16 80 28 64 40" ${S}/>`,"Arrow","Direction")}</div></div>
+ <div class="n wide"><h3>Pseudocode: Rock, Paper, Scissors</h3>
+<pre><span class="k">IF</span> player = computer <span class="k">THEN</span>
+  <span class="k">PRINT</span> <span class="s">"It's a draw!"</span>
+<span class="k">ELSE IF</span> (player = Rock <span class="k">AND</span> computer = Scissors) <span class="k">OR</span>
+        (player = Scissors <span class="k">AND</span> computer = Paper) <span class="k">OR</span>
+        (player = Paper <span class="k">AND</span> computer = Rock) <span class="k">THEN</span>
+  <span class="k">PRINT</span> <span class="s">"Player wins!"</span>
+<span class="k">ELSE</span>
+  <span class="k">PRINT</span> <span class="s">"Computer wins!"</span>
+<span class="k">END IF</span></pre></div>`,qs:[4,5]},
+{id:"testing",title:"Testing and debugging",ico:"bug",tint:"light-dark(#fdf3dc,#3a321c)",mins:2,
+ intro:"Everyone makes mistakes. Testing finds them; debugging fixes them.",
+ notes:`<div class="n"><h3>Testing</h3><p>Checking your program works as expected.</p><p class="eg">Tip: test all possible inputs.</p></div>
+ <div class="n"><h3>Debugging</h3><p>Finding and fixing errors in the code.</p><ol><li>Identify where the bug is</li><li>Step through that code</li><li>Find and fix the error</li><li>Test again</li></ol></div>
+ <div class="n"><h3>Iterative testing</h3><p>Testing each part as you build it, fixing problems before moving on.</p></div>
+ <div class="n"><h3>Final testing</h3><p>Testing once the whole program is finished, to check it all works together.</p></div>`,qs:[6,7]},
+{id:"variables",title:"Variables, constants and iteration",ico:"box",tint:"light-dark(#eee8fb,#2e2747)",mins:3,
+ intro:"Programs remember data by storing it in memory (RAM) under a name.",
+ notes:`<div class="n"><h3>Variable</h3><p>A location in memory storing data that <b>can change</b> while the program runs.</p><p class="eg">e.g. score, player_choice</p></div>
+ <div class="n"><h3>Constant</h3><p>A location in memory storing data that <b>can't change</b> while the program runs.</p><p class="eg">e.g. the maximum number of players</p></div>
+ <div class="n wide"><h3>Iteration</h3><p>Repeating a block of instructions until a condition is met.</p>
+<pre>count = 10
+<span class="k">while</span> count != 0
+  print(count)
+  count = count - 1
+<span class="k">end while</span></pre><p class="eg">Iteration makes programs quicker to write, removes repeated steps and makes debugging easier.</p></div>`,qs:[8,9]},
+{id:"hardware",title:"Hardware and software",ico:"chip",tint:"light-dark(#e2f2f6,#1d3640)",mins:2,
+ intro:"The parts you can touch, and the programs that run on them.",
+ notes:`<div class="n"><h3>Hardware</h3><p>The physical parts of a computer system.</p><p class="eg">e.g. keyboard, monitor, RAM</p></div>
+ <div class="n"><h3>Software</h3><p>The programs that run on a computer.</p><p class="eg">e.g. Windows 11, MS Word, MakeCode</p></div>
+ <div class="n"><h3>Input devices</h3><p>Send data <b>to</b> a system.</p><p class="eg">Buttons, keyboards, sensors<br>+ easy to use, fast<br>− may need calibration or repair</p></div>
+ <div class="n"><h3>Output devices</h3><p>Receive data <b>from</b> a system.</p><p class="eg">LED screen, speaker<br>+ instant feedback<br>− may use a lot of power</p></div>`,qs:[10,11]},
+{id:"flashcards",title:"Flashcards",ico:"cards",tint:"light-dark(#f2ece4,#3a3128)",mins:3}
+];
+
+const Q=[
+ {stem:"You're coding a racing game. You keep the car's speed, direction and track layout, but leave out the tyre type and seat colour. Which cornerstone is this?",o:["Abstraction","Decomposition","Pattern recognition","Algorithms"],
+  why:["You kept the important details and ignored the irrelevant ones.","Decomposition splits a problem into parts. Here you're choosing which details matter.","Pattern recognition means spotting similarities. Nothing is being compared here.","An algorithm is step-by-step instructions. No steps have been written yet."]},
+ {stem:"Which of these is an example of decomposition?",o:["Splitting sports day into: book the venue, make the schedule, assign roles, prepare equipment","Writing numbered steps: preheat the oven, mix, stir, pour, bake, cool","Ignoring the colour of team T-shirts when planning the races","Noticing that every race on sports day needs a timer"],
+  why:["A big task is broken into smaller, manageable parts.","Tricky one! Ordered step-by-step instructions are an algorithm. Decomposition is a list of parts.","Ignoring irrelevant details is abstraction.","Spotting what's the same each time is pattern recognition."]},
+ {stem:"Emotion badge: when you shake the micro:bit it shows a sad face, then “flip”, then a smiley face. What is the input?",o:["Shaking the micro:bit","The smiley face","Showing the faces one after another","The LED screen"],
+  why:["The shake is the data going into the program.","The smiley face is what the user sees, so it's an output.","That's what the program does with the input, so it's the process.","The LED screen is the hardware that shows the output."]},
+ {stem:"Which micro:bit feature measures movement?",o:["Accelerometer","Compass","LEDs","Radio"],
+  why:["The accelerometer is a motion sensor.","The compass detects the Earth's magnetic field, not movement.","The LEDs display text, images and numbers. They're an output.","Radio is used to communicate wirelessly."]},
+ {stem:"In a flowchart, which symbol should hold “Is player = computer?”",o:["Diamond","Rectangle","Parallelogram","Oval"],
+  why:["A question with yes/no branches is a decision.","A rectangle is a process: doing something, not asking.","A parallelogram is input or output, like printing the winner.","An oval only marks start or end."]},
+ {stem:"Trace the Rock, Paper, Scissors pseudocode. The player picks Paper and the computer picks Scissors. What is printed?",o:["Computer wins!","Player wins!","It's a draw!","Nothing is printed"],
+  why:["They're not equal, and Paper only beats Rock, so the ELSE runs.","Paper only wins against Rock. Scissors beats Paper.","A draw needs player = computer. Paper and Scissors are different.","Every path through IF / ELSE IF / ELSE ends with a PRINT."]},
+ {stem:"Amira's score doesn't go up when she presses A. She looks through her code, finds she used the wrong variable and fixes it. What is she doing?",o:["Debugging","Final testing","Abstraction","Pattern recognition"],
+  why:["Finding and fixing an error in the code is debugging.","Testing checks whether it works. Finding and fixing the error is debugging.","Abstraction is ignoring unimportant details, not fixing errors.","She isn't comparing similar problems. She's fixing one error."]},
+ {stem:"Jay tests each feature of his game as soon as he builds it, fixing problems before moving on. What is this?",o:["Iterative testing","Final testing","Debugging only","Decomposition"],
+  why:["Testing continuously, one feature at a time, as you build.","Final testing happens once, after the whole program is finished.","He is fixing errors too, but testing each feature as he goes is iterative testing.","He may have split the game into features, but testing each one is iterative testing."]},
+ {stem:"In a micro:bit game, which should be a constant?",o:["The maximum number of players","The player's score","player_choice","The number of lives left"],
+  why:["It stays the same the whole time the program runs.","The score changes as you play, so it's a variable.","player_choice changes every round, so it's a variable.","Lives go down as you play, so it's a variable."]},
+ {stem:"Look at the iteration example. What is the last number printed?",o:["1","0","10","It never stops"],
+  why:["When count becomes 0, count != 0 is false, so the loop stops before printing.","count != 0 is checked first. When count is 0 the loop stops, so 0 is never printed.","10 is printed first, not last. count goes down by 1 each time.","count goes down by 1 each time, so it reaches 0 and the loop stops."]},
+ {stem:"Which list contains only software?",o:["Windows 11, MS Word, MakeCode","Controller, display, RAM","Keyboard, Windows 11, monitor","Speaker, Google Chrome, Outlook"],
+  why:["All three are programs that run on a computer.","These are all physical parts, so they're hardware.","Windows 11 is software, but the keyboard and monitor are hardware.","Chrome and Outlook are software, but a speaker is hardware."]},
+ {stem:"Pressing button A makes a tick appear on the LED screen. What are the button and the LED screen?",o:["Button = input, LED screen = output","Button = output, LED screen = input","Both are input devices","Both are output devices"],
+  why:["The button sends data in; the screen shows data coming out.","Swapped: the button sends data in and the screen shows the result.","The LED screen doesn't send data in. It displays the result.","The button doesn't display anything. It sends your press in."]}
+];
+const F=[["Decomposition","Breaking a problem into smaller, more manageable parts."],["Abstraction","Focusing on the important details and ignoring the irrelevant ones."],["Pattern recognition","Finding similarities or patterns within problems."],["Algorithm","A step-by-step set of instructions to solve a problem."],["Input, process, output","Input: data going in.<br>Process: what the program does with it.<br>Output: what the user sees or hears."],["Pseudocode vs flowchart","Pseudocode: structured English.<br>Flowchart: shapes and arrows."],["Testing vs debugging","Testing: checking it works as expected.<br>Debugging: finding and fixing errors."],["Iterative vs final testing","Iterative: test each part as you build it.<br>Final: test the whole finished program."],["Variable vs constant","Both are locations in memory.<br>Variable: data <b>can</b> change. Constant: data <b>can't</b> change."],["Iteration","Repeating a block of instructions until a condition is met."],["Hardware vs software","Hardware: physical parts (keyboard, RAM).<br>Software: programs (Windows 11, MakeCode)."],["Input vs output device","Input sends data <b>to</b> a system (buttons).<br>Output receives data <b>from</b> it (LED screen)."]];
+
+const ans=Array(Q.length).fill(null),order=Q.map(()=>{const a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a});
+let pile=F.map((_,i)=>i),known=0,cur=null,qi=0;
+const $=id=>document.getElementById(id),home=$('home'),topic=$('topic'),body=$('tBody');
+const right=i=>ans[i]===0;
+
+function renderHome(){
+  $('tiles').innerHTML=T.map((t,k)=>{
+    let st='';
+    if(t.qs){const d=t.qs.filter(i=>ans[i]!==null).length;if(d)st=`<b class="st">✓ ${t.qs.filter(right).length}/${t.qs.length} right</b>`}
+    else if(known===F.length)st='<b class="st">✓ All cards known</b>';
+    return `<button class="tile" style="--t:${t.tint}" data-go="${t.id}"><svg class="ico" viewBox="0 0 40 40" aria-hidden="true">${leds(P[t.ico])}</svg><div><h3>${k+1}. ${t.title}</h3><span>About ${t.mins} min${t.qs?' · '+t.qs.length+' checks':' · '+F.length+' cards'}</span>${st}</div></button>`}).join('');
+  $('score').textContent=`${ans.filter((a,i)=>right(i)).length}/${Q.length}`;
+  const miss=Q.map((_,i)=>ans[i]!==null&&!right(i)?i:-1).filter(i=>i>=0),nx=$('next');
+  if(!miss.length&&!ans.some(a=>a!==null)){nx.hidden=true;return}
+  nx.hidden=false;
+  nx.innerHTML=miss.length?`<h3>Your next step</h3><p>Reread the notes for these, then write the correct answer in your book in your own words:</p><ul>${miss.map(i=>{const t=T.find(t=>t.qs&&t.qs.includes(i));return `<li><a href="#${t.id}">${t.title}</a>: ${Q[i].o[0]}</li>`}).join('')}</ul>`:'<h3>Your next step</h3><p>Every check so far was right first time. Try the topics you haven\'t done yet, then the flashcards.</p>';
+}
+
+function openTopic(id){
+  cur=T.find(t=>t.id===id);if(!cur){showHome();return}
+  home.style.display='none';topic.style.display='block';
+  $('tIco').innerHTML=leds(P[cur.ico]);$('tNum').textContent=`Topic ${T.indexOf(cur)+1} of ${T.length}`;$('tTitle').textContent=cur.title;
+  cur.qs?showNotes():showCards();window.scrollTo(0,0);
+}
+function showHome(){topic.style.display='none';home.style.display='block';renderHome();window.scrollTo(0,0)}
+function showNotes(){
+  body.innerHTML=`<p class="intro">${cur.intro}</p><div class="notes">${cur.notes}</div><div class="ready"><button class="btn" data-act="quiz">I've read this: check my understanding</button><p>${cur.qs.length} questions, one at a time</p></div>`;
+}
+function showQ(){
+  if(qi>=cur.qs.length){
+    const n=cur.qs.filter(right).length,k=T.indexOf(cur),nxt=T[k+1];
+    body.innerHTML=`<div class="quiz done">${mini(n===cur.qs.length?P.tick:P.heart)}<h3>${n} out of ${cur.qs.length} right first time</h3><p class="intro">${n===cur.qs.length?'Nice work. You\'re ready for the next topic.':'Have another look at the notes, then move on.'}</p><div class="qnav" style="justify-content:center">${n<cur.qs.length?'<button class="ghost" data-act="notes">Reread the notes</button>':''}${nxt?`<button class="btn" data-go="${nxt.id}">Next: ${nxt.title} →</button>`:''}<button class="ghost" data-go="">All topics</button></div></div>`;return}
+  const i=cur.qs[qi],q=Q[i],L="ABCD",done=ans[i]!==null;
+  body.innerHTML=`<div class="quiz"><p class="qn">Question ${qi+1} of ${cur.qs.length}</p><p class="stem">${q.stem}</p>${cur.id==='algorithms'&&qi===1||cur.id==='variables'&&qi===1?'<p><button class="ghost" data-act="peek">Show the code again</button></p><div id="peek"></div>':''}<div class="opts">${order[i].map((j,k)=>`<button class="opt${done&&j===0?' right':''}${done&&j===ans[i]&&j!==0?' wrong':''}" data-o="${j}"${done?' disabled':''}><span class="l">${L[k]}</span><span>${q.o[j]}</span></button>`).join('')}</div><div id="fb" aria-live="polite">${done?fb(i):''}</div></div>`;
+}
+function fb(i){const j=ans[i],ok=j===0,q=Q[i];
+  return `<div class="fb">${mini(ok?P.tick:P.cross)}<div><p class="v" style="color:var(${ok?'--ok':'--bad'})">${ok?'Correct':'Not quite'}</p><p>${q.why[j]}</p>${ok?'':`<p><b>Answer:</b> ${q.o[0]}. ${q.why[0]}</p>`}</div></div><div class="qnav"><button class="btn" data-act="nextq">${qi+1<cur.qs.length?'Next question →':'See how you did →'}</button></div>`}
+
+function showCards(){
+  body.innerHTML=`<p class="intro">Say the answer out loud (or in your head) <b>before</b> you flip. “Not yet” cards come back round.</p><p class="count" id="fcCount"></p><div class="deck"><button class="fc" id="fc"><div class="face front"><div class="t" id="fcT"></div><small>Tap to flip</small></div><div class="face bk" id="fcB"></div></button></div><div class="fctrl" id="fcCtrl"><button class="no" data-act="no">Not yet</button><button class="yes" data-act="yes">Got it</button></div><div class="qnav" style="justify-content:center"><button class="ghost" data-act="redeal">Start the deck again</button><button class="ghost" data-go="">All topics</button></div>`;
+  card();
+}
+function card(){
+  const fc=$('fc');fc.classList.remove('flip');
+  if(!pile.length){$('fcT').textContent='Deck complete!';$('fcB').innerHTML='You know all 12 cards.';$('fcCount').textContent='12 of 12 known';$('fcCtrl').style.visibility='hidden';return}
+  $('fcCtrl').style.visibility='visible';const k=pile[0];$('fcT').textContent=F[k][0];
+  setTimeout(()=>{$('fcB').innerHTML=F[k][1]},200);
+  $('fcCount').textContent=`${known} of ${F.length} known · ${pile.length} left`;
+}
+
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){location.hash=g.dataset.go;if(!g.dataset.go)showHome();return}
+  const o=e.target.closest('.opt');
+  if(o&&!o.disabled){const i=cur.qs[qi];ans[i]=+o.dataset.o;showQ();return}
+  if(e.target.closest('#fc')){$('fc').classList.toggle('flip');return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act;
+  if(act==='quiz'){qi=0;while(qi<cur.qs.length&&ans[cur.qs[qi]]!==null)qi++;if(qi>=cur.qs.length)qi=0;showQ();window.scrollTo(0,0)}
+  else if(act==='nextq'){qi++;showQ()}
+  else if(act==='notes')showNotes();
+  else if(act==='peek'){const m=cur.notes.match(/<pre>[\s\S]*?<\/pre>/);$('peek').innerHTML=m?m[0]:'';a.remove()}
+  else if(act==='yes'){pile.shift();known++;card();}
+  else if(act==='no'){pile.push(pile.shift());card()}
+  else if(act==='redeal'){pile=F.map((_,i)=>i);known=0;card()}
+});
+const route=()=>{const h=location.hash.slice(1);h?openTopic(h):showHome()};
+window.addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
